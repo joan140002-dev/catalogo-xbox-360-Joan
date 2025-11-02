@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Catálogo Gamer de Joan - Xbox 360</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--accent:#2ef06a;--muted:#9aa3a1;--bg:#07110a}
+*{box-sizing:border-box;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif}
+body{margin:0;background:linear-gradient(180deg,#050a06,#07110a);color:#e6f2ea;min-height:100vh}
+.container{max-width:1100px;margin:18px auto;padding:18px}
+.header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.logo-img{width:84px;height:84px}
+.title{font-size:22px;font-weight:800}
+.subtitle{color:var(--muted);font-size:13px}
+
+/* Controls */
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.input, .select, .btn{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+.input{min-width:220px}
+.btn{cursor:pointer}
+.btn.primary{background:linear-gradient(90deg,var(--accent),#13a14d);color:#04120a;border:none;font-weight:700}
+.btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+
+/* Grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.22));border-radius:12px;padding:12px;display:flex;gap:12px;align-items:flex-start;border:1px solid rgba(255,255,255,0.03)}
+.thumb{width:90px;height:120px;background:linear-gradient(180deg,#08230e,#041207);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#9aa3a1;font-size:12px;overflow:hidden}
+.card h3{margin:0;font-size:16px}
+.meta{font-size:12px;color:#9aa3a1}
+.price{font-weight:700;margin-top:8px}
+.actions{margin-left:auto;display:flex;flex-direction:column;gap:6px}
+.smallbtn{padding:6px 8px;border-radius:8px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.03);cursor:pointer;color:#d9efe0}
+
+/* Modal / Form */
+.modalback{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+.modal{background:linear-gradient(180deg,#0f1412,#0b0f0d);padding:18px;border-radius:14px;max-width:760px;width:100%;border:1px solid rgba(255,255,255,0.04)}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.formrow{display:flex;flex-direction:column;gap:6px}
+label{font-size:12px;color:#9aa3a1}
+textarea.input{min-height:80px;resize:vertical}
+
+/* WhatsApp floating button */
+.whatsapp{position:fixed;right:18px;bottom:18px;background:linear-gradient(180deg,#25D366,#128C7E);width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,0.4);z-index:90;border:3px solid rgba(255,255,255,0.06)}
+.whatsapp img{width:28px;height:28px}
+
+/* Contact section */
+.contact{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.06));padding:12px;border-radius:12px;margin-top:12px;border:1px solid rgba(255,255,255,0.03)}
+
+/* Footer */
+.footer{margin-top:18px;color:#9aa3a1;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Responsive */
+@media(max-width:640px){.formgrid{grid-template-columns:1fr}.header{flex-direction:column;align-items:flex-start;gap:8px}.logo-img{width:64px;height:64px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <img src="assets/logo.svg" alt="logo" class="logo-img" />
+    <div>
+      <div class="title">Catálogo Gamer de Joan</div>
+      <div class="subtitle">Xbox 360 · Moderno · Editable</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input id="search" class="input" placeholder="Buscar por título, género o plataforma..." />
+    <select id="perPage" class="select">
+      <option value="8">8 por página</option>
+      <option value="12" selected>12 por página</option>
+      <option value="24">24 por página</option>
+    </select>
+    <button class="btn primary" id="newBtn">+ Añadir juego</button>
+    <button class="btn ghost" id="importJsonBtn">Importar JSON</button>
+    <button class="btn ghost" id="importCsvBtn">Importar CSV</button>
+    <button class="btn ghost" id="exportJsonBtn">Exportar JSON</button>
+    <button class="btn ghost" id="exportCsvBtn">Exportar CSV</button>
+    <input type="file" id="jsonFile" accept="application/json" style="display:none" />
+    <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none" />
+  </div>
+
+  <div id="bulkMessage" style="color:#9fe0a8;margin-bottom:8px"></div>
+
+  <div id="grid" class="grid" aria-live="polite"></div>
+
+  <div class="contact" id="contactSection" style="display:none">
+    <h3>Contacto</h3>
+    <p>Contáctanos por WhatsApp para pedidos o consultas:</p>
+    <p><a id="waLink" href="#" target="_blank"></a></p>
+  </div>
+
+  <div class="footer">
+    <div id="status">Cargando...</div>
+    <div>
+      <button class="btn ghost" id="firstPage">Primera</button>
+      <button class="btn ghost" id="prevPage">Anterior</button>
+      <span id="pageInfo" style="margin:0 8px"></span>
+      <button class="btn ghost" id="nextPage">Siguiente</button>
+      <button class="btn ghost" id="lastPage">Última</button>
+    </div>
+  </div>
+</div>
+
+<a class="whatsapp" id="waBtn" href="#" target="_blank" title="Contactar por WhatsApp" aria-label="WhatsApp">
+  <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ffffff'><path d='M20.52 3.48A11.89 11.89 0 0 0 12 .5 11.94 11.94 0 0 0 .5 12c0 2.12.55 4.2 1.6 6.03L.5 23.5l5.7-1.48A11.93 11.93 0 0 0 12 23.5c6.62 0 12-5.38 12-12 0-3.2-1.24-6.21-3.48-8.02zM12 21.5c-1.85 0-3.67-.5-5.25-1.45l-.38-.22-3.4.88.91-3.32-.25-.33A9.5 9.5 0 0 1 2.5 12 9.5 9.5 0 0 1 12 2.5 9.5 9.5 0 0 1 21.5 12 9.5 9.5 0 0 1 12 21.5z'/></svg>" alt="WhatsApp" />
+</a>
+
+<!-- Modal form -->
+<div id="modalBack" class="modalback">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="modalTitle">Añadir juego</h3>
+    <div class="formgrid" style="margin-top:8px">
+      <div class="formrow"><label>Título</label><input id="f_title" class="input" /></div>
+      <div class="formrow"><label>Plataforma</label><input id="f_platform" class="input" value="Xbox 360" /></div>
+      <div class="formrow"><label>Género</label><input id="f_genre" class="input" value="Acción" /></div>
+      <div class="formrow"><label>Precio</label><input id="f_price" class="input" value="0.00" /></div>
+      <div class="formrow" style="grid-column:1 / -1"><label>Descripción</label><textarea id="f_description" class="input"></textarea></div>
+      <div class="formrow"><label>Enlace (opcional)</label><input id="f_link" class="input" /></div>
+      <div class="formrow"><label>Imagen (archivo)</label><input id="f_imagefile" type="file" accept="image/*" class="input" /></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn ghost" id="cancelBtn">Cancelar</button>
+      <button class="btn primary" id="saveBtn">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'catalogo_gamer_joan_v2';
+const MAX_GAMES = 400;
+let games = [];
+let editingId = null;
+let page = 1;
+
+const examples = [{"title": "Halo 3", "platform": "Xbox 360", "genre": "Shooter", "price": "19.99", "description": "Campaña épica y multijugador competitivo.", "image": "", "link": ""}, {"title": "GTA V", "platform": "Xbox 360", "genre": "Acción/Aventura", "price": "14.99", "description": "Mundo abierto, misiones y caos urbano.", "image": "", "link": ""}, {"title": "Forza Horizon", "platform": "Xbox 360", "genre": "Carreras", "price": "12.99", "description": "Carreras arcade en mundo abierto.", "image": "", "link": ""}, {"title": "Call of Duty: Modern Warfare 2", "platform": "Xbox 360", "genre": "Shooter", "price": "16.99", "description": "Acción militar intensa.", "image": "", "link": ""}, {"title": "Red Dead Redemption", "platform": "Xbox 360", "genre": "Acción/Aventura", "price": "17.99", "description": "Western épico y emotivo.", "image": "", "link": ""}, {"title": "Mass Effect 2", "platform": "Xbox 360", "genre": "RPG", "price": "9.99", "description": "RPG espacial con decisiones impactantes.", "image": "", "link": ""}, {"title": "Assassin's Creed II", "platform": "Xbox 360", "genre": "Aventura", "price": "11.99", "description": "Viaja por el Renacimiento italiano.", "image": "", "link": ""}, {"title": "Batman: Arkham City", "platform": "Xbox 360", "genre": "Acción", "price": "13.99", "description": "Acción con combate fluido y detective.", "image": "", "link": ""}, {"title": "Dark Souls", "platform": "Xbox 360", "genre": "RPG", "price": "14.99", "description": "Reto, exploración y combate estratégico.", "image": "", "link": ""}, {"title": "BioShock", "platform": "Xbox 360", "genre": "Shooter/Horror", "price": "10.99", "description": "Narrativa inmersiva en Rapture.", "image": "", "link": ""}];
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      games = JSON.parse(raw);
+    } else {
+      games = examples.map(g=>({id: Date.now().toString(36)+Math.random().toString(36).slice(2,7), ...g}));
+    }
+  } catch(e){ console.error('load error',e); games = [] }
+  // set whatsapp links
+  const wa = "https://wa.me/573229010674";
+  document.getElementById('waBtn').href = wa;
+  const waLink = document.getElementById('waLink');
+  waLink.textContent = "+57 322 901 0674 (WhatsApp)";
+  waLink.href = wa;
+  render();
+}
+
+function saveStore(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(games)); }
+
+function render(){
+  const grid = document.getElementById('grid');
+  const q = (document.getElementById('search').value || '').toLowerCase().trim();
+  const perPage = parseInt(document.getElementById('perPage').value,10) || 12;
+  const filtered = games.filter(g=> (g.title+ ' ' + (g.genre||'') + ' ' + (g.platform||'')).toLowerCase().includes(q));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  if (page > totalPages) page = totalPages;
+  const start = (page-1)*perPage;
+  const visible = filtered.slice(start, start+perPage);
+  grid.innerHTML = visible.map(g=>`<div class="card" data-id="${g.id}">
+      <div class="thumb">${g.image ? `<img src="${g.image}" style="width:100%;height:100%;object-fit:cover" alt="${escapeHtml(g.title)}" />` : 'SIN IMAGEN'}</div>
+      <div style="flex:1">
+        <h3>${escapeHtml(g.title)}</h3>
+        <div class="meta">${escapeHtml(g.platform)} • ${escapeHtml(g.genre)}</div>
+        <div style="margin-top:6px;font-size:13px;color:#cfe8d6">${escapeHtml(g.description||'—')}</div>
+        <div class="price">${g.price ? '$' + escapeHtml(g.price) : 'Gratis'}</div>
+      </div>
+      <div class="actions">
+        <button class="smallbtn" onclick="startEdit('${g.id}')">Editar</button>
+        <button class="smallbtn" onclick="removeGame('${g.id}')">Eliminar</button>
+      </div>
+    </div>`).join('') || '<div style="grid-column:1/-1;color:#9aa3a1">No se encontraron juegos.</div>';
+  document.getElementById('status').textContent = `Mostrando ${filtered.length} juegos`;
+  document.getElementById('pageInfo').textContent = `Página ${page} / ${totalPages}`;
+}
+
+function escapeHtml(s){ return String(s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+document.getElementById('search').addEventListener('input', ()=>{ page=1; render(); });
+document.getElementById('perPage').addEventListener('change', ()=>{ page=1; render(); });
+document.getElementById('newBtn').addEventListener('click', ()=>{ openModal(); });
+document.getElementById('firstPage').addEventListener('click', ()=>{ page=1; render(); });
+document.getElementById('prevPage').addEventListener('click', ()=>{ page=Math.max(1,page-1); render(); });
+document.getElementById('nextPage').addEventListener('click', ()=>{ page+=1; render(); });
+document.getElementById('lastPage').addEventListener('click', ()=>{ page=9999; render(); });
+
+const modalBack = document.getElementById('modalBack');
+const modalTitle = document.getElementById('modalTitle');
+function openModal(edit=null){
+  editingId = null;
+  modalTitle.textContent = edit ? 'Editar juego' : 'Añadir juego';
+  document.getElementById('f_title').value = edit ? edit.title : '';
+  document.getElementById('f_platform').value = edit ? edit.platform : 'Xbox 360';
+  document.getElementById('f_genre').value = edit ? edit.genre : 'Acción';
+  document.getElementById('f_price').value = edit ? edit.price : '0.00';
+  document.getElementById('f_description').value = edit ? edit.description : '';
+  document.getElementById('f_link').value = edit ? edit.link : '';
+  document.getElementById('f_imagefile').value = '';
+  editingId = edit ? edit.id : null;
+  modalBack.style.display = 'flex';
+}
+document.getElementById('cancelBtn').addEventListener('click', ()=>{ modalBack.style.display = 'none'; editingId=null; });
+
+document.getElementById('saveBtn').addEventListener('click', ()=>{ const title = document.getElementById('f_title').value.trim(); if (!title){ alert('El juego necesita un título.'); return; } const platform = document.getElementById('f_platform').value.trim(); const genre = document.getElementById('f_genre').value.trim(); const price = document.getElementById('f_price').value.trim(); const description = document.getElementById('f_description').value.trim(); const link = document.getElementById('f_link').value.trim(); const file = document.getElementById('f_imagefile').files[0]; const commit = (imgData)=>{ if (editingId){ games = games.map(g=> g.id===editingId ? {...g,title,platform,genre,price,description,link,image: imgData || (g.image||'')} : g); } else { if (games.length >= MAX_GAMES){ alert('Has alcanzado el máximo de ' + MAX_GAMES + ' juegos.'); return; } const id = Date.now().toString(36)+Math.random().toString(36).slice(2,7); games.unshift({id,title,platform,genre,price,description,link,image: imgData||''}); } saveStore(); modalBack.style.display='none'; render(); }; if (file){ const reader = new FileReader(); reader.onload = ()=> commit(reader.result); reader.readAsDataURL(file); } else { commit(null); } });
+
+function startEdit(id){ const g = games.find(x=>x.id===id); if (!g) return; openModal(g); }
+
+function removeGame(id){ if (!confirm('¿Eliminar este juego?')) return; games = games.filter(g=>g.id!==id); saveStore(); render(); }
+
+document.getElementById('exportJsonBtn').addEventListener('click', ()=>{ const blob = new Blob([JSON.stringify(games, null, 2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='catalogo_juegos.json'; a.click(); URL.revokeObjectURL(url); });
+document.getElementById('exportCsvBtn').addEventListener('click', ()=>{ const header = ['title','platform','genre','price','description','link']; const rows = games.map(g=> header.map(h=> '"' + String(g[h]||'').replaceAll('"','""') + '"').join(',')); const csv = [header.join(','), ...rows].join('\n'); const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='catalogo_juegos.csv'; a.click(); URL.revokeObjectURL(url); });
+
+document.getElementById('importJsonBtn').addEventListener('click', ()=> document.getElementById('jsonFile').click());
+document.getElementById('jsonFile').addEventListener('change', (e)=>{ const f = e.target.files[0]; if (!f) return; const reader = new FileReader(); reader.onload = ()=>{ try { const parsed = JSON.parse(reader.result); if (!Array.isArray(parsed)) throw new Error('JSON debe ser un arreglo'); if (games.length + parsed.length > MAX_GAMES){ document.getElementById('bulkMessage').textContent = `Importaría ${parsed.length} juegos pero el límite es ${MAX_GAMES}. No se importó.`; return; } const normalized = parsed.map(p=> ({id: Date.now().toString(36)+Math.random().toString(36).slice(2,7), title:p.title||'Sin título', platform:p.platform||'', genre:p.genre||'', price:p.price||'0.00', description:p.description||'', image:p.image||'', link:p.link||'' })); games = [...normalized, ...games]; saveStore(); render(); document.getElementById('bulkMessage').textContent = `Importados ${normalized.length} juegos.`; } catch(err){ document.getElementById('bulkMessage').textContent = 'Error al importar JSON: '+err.message; } }; reader.readAsText(f); });
+
+document.getElementById('importCsvBtn').addEventListener('click', ()=> document.getElementById('csvFile').click());
+document.getElementById('csvFile').addEventListener('change', (e)=>{ const f = e.target.files[0]; if (!f) return; const reader = new FileReader(); reader.onload = ()=>{ const text = reader.result; const lines = text.split(/\r?\n/).filter(Boolean); if (!lines.length) return; const headers = lines[0].split(',').map(h=>h.trim().toLowerCase()); const rows = lines.slice(1).map(l=> parseCsvLine(l)); const parsed = rows.map(cols=>{ const obj={}; headers.forEach((h,i)=> obj[h]=cols[i]||'' ); return {id: Date.now().toString(36)+Math.random().toString(36).slice(2,7), title: obj.title||'Sin título', platform: obj.platform||'', genre: obj.genre||'', price: obj.price||'0.00', description: obj.description||'', image:'', link: obj.link||'' }; }); if (games.length + parsed.length > MAX_GAMES){ document.getElementById('bulkMessage').textContent = `Importaría ${parsed.length} juegos pero el límite es ${MAX_GAMES}. No se importó.`; return; } games = [...parsed, ...games]; saveStore(); render(); document.getElementById('bulkMessage').textContent = `Importados ${parsed.length} juegos.`; }; reader.readAsText(f); });
+
+function parseCsvLine(line){ const res=[]; let cur=''; let inq=false; for(let i=0;i<line.length;i++){ const ch=line[i]; if (ch==='"'){ if(inq && line[i+1]==='"'){ cur+='"'; i++; } else inq=!inq; } else if(ch===',' && !inq){ res.push(cur); cur=''; } else cur+=ch; } res.push(cur); return res.map(s=> s.replaceAll(/^\s+|\s+$/g,'')); }
+
+function addPlaceholders(n){ const canAdd = Math.min(n, MAX_GAMES - games.length); for(let i=0;i<canAdd;i++){ games.unshift({id: Date.now().toString(36)+Math.random().toString(36).slice(2,7), title:`Juego ${games.length + i + 1}`, platform:'Xbox 360', genre:'Acción', price:'0.00', description:'Descripción de ejemplo', image:'', link:''}); } saveStore(); render(); }
+
+load();
+window.startEdit = startEdit;
+window.removeGame = removeGame;
+window.addPlaceholders = addPlaceholders;
+</script>
+</body>
+</html>
